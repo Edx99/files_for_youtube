@@ -1,0 +1,42 @@
+function sendTasksToTrello() {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Sheet1");
+    var data = sheet.getDataRange().getValues(); // Obtiene todas las filas
+
+    var trelloApiKey = "TRELLO_API_KEY"; 
+    var trelloToken = "TRELLO_TOKEN";
+    var trelloListId = "TRELLO_LIST_ID"; 
+
+      // Eliminar todas las tarjetas de la lista antes de copiar nuevas
+    var urlGetCards = "https://api.trello.com/1/lists/" + trelloListId + "/cards?key=" + trelloApiKey + "&token=" + trelloToken;
+    var response = UrlFetchApp.fetch(urlGetCards);
+    var tarjetas = JSON.parse(response.getContentText());
+
+    tarjetas.forEach(function(tarjeta) {
+        var urlDelete = "https://api.trello.com/1/cards/" + tarjeta.id + "?key=" + trelloApiKey + "&token=" + trelloToken;
+        UrlFetchApp.fetch(urlDelete, { method: "delete" });
+    });
+
+    Logger.log("Lista de Trello limpiada correctamente");
+
+
+    for (var i = 2; i < data.length; i++) { // Columna
+      if (data[i][0].toString().trim() !== "") { // Verificar que la celda no esté vacía
+        var personal = data[i][0]; // Suponiendo que la columna A es el título de la tarjeta
+        var url = "https://api.trello.com/1/cards";
+        var params = {
+            method: "post",
+            muteHttpExceptions: true,
+            payload: {
+                name: personal,
+                idList: trelloListId,
+                key: trelloApiKey,
+                token: trelloToken
+            }
+        }
+        Logger.log("Enviando a Trello: " + JSON.stringify(params));
+        var response = UrlFetchApp.fetch(url, params);
+        Logger.log("Respuesta de Trello: " + response.getContentText());
+        }
+
+    }
+}
